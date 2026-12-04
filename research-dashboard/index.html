@@ -131,6 +131,8 @@ body{padding-top:0}
 .rd :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .rd .dash-select,.rd .f input[type=search],.rd .btn,.rd .seg button:not([aria-pressed=true]),.rd .yb:not([aria-pressed=true]),.rd .chip{background:var(--color-panel)}
 @media (max-width:600px){.rd header.top::after{top:18px;margin-top:0}}
+.rd .sdgbar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:0 0 10px}
+.rd .tile .tu{font-size:12.5px;font-weight:400;color:var(--color-fg-muted)}
 @media print{.rd header.top{color:var(--color-fg);padding-left:0}.rd header.top::before,.rd header.top::after{display:none}.rd header.top h1,.rd header.top .sub{color:var(--color-fg)}}
 </style>
 </head>
@@ -209,6 +211,8 @@ body{padding-top:0}
   <section class="panel" id="sdg" style="margin-bottom:16px">
     <h2>การตอบเป้าหมายการพัฒนาที่ยั่งยืน (SDG)</h2>
     <p class="note">โครงการหนึ่งตอบได้หลาย SDG จึงนับซ้ำในแต่ละเป้าหมาย ป้าย THE คือ SDG ที่มหาวิทยาลัยส่ง THE Impact Rankings (1, 3, 4, 5, 15, 17) กดที่เป้าหมายเพื่อกรอง</p>
+    <div class="sdgbar"><span class="f"><span>คำนวณตาม</span><span class="seg" role="group" aria-label="ตัววัด SDG"><button type="button" data-sdgm="count" aria-pressed="true">จำนวนโครงการ / SDG</button><button type="button" data-sdgm="budget" aria-pressed="false">รวมงบประมาณ / SDG</button></span></span>
+    <p class="note" data-draw="sdg-sum" style="margin:0"></p></div>
     <div class="sdgs" data-draw="sdg-grid" data-source="by_sdg"></div>
   </section>
 
@@ -269,7 +273,7 @@ body{padding-top:0}
 </script>
 <script>
 window.dash = (() => {
-  const DEF = {yrs: '', grp: '', fund: '', fac: '', field: '', sdg: '', q: '', adj: false, metric: 'budget'};
+  const DEF = {yrs: '', grp: '', fund: '', fac: '', field: '', sdg: '', q: '', adj: false, metric: 'budget', sdgm: 'count'};
   let params = {...DEF};
   const sources = {}, calcs = [], draws = [], onDatas = [];
   const run = (n, f) => document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => { try { f(el); } catch (e) { console.error(n, e); } });
@@ -606,15 +610,16 @@ window.dash = (() => {
   dash.draw('sdg-grid', (el) => {
     const d = status(el, 'by_sdg'); if (!d) return;
     el.replaceChildren();
-    const f = mField(); const max = d3.max(d, (r) => r[f]) || 1; const cur = dash.params().sdg;
+    const f = dash.params().sdgm === 'budget' ? 'budget_m' : 'projects'; const max = d3.max(d, (r) => r[f]) || 1; const cur = dash.params().sdg;
+    document.querySelectorAll('.rd [data-sdgm]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sdgm === (f === 'budget_m' ? 'budget' : 'count'))));
     const t = tipFor(el);
     d.forEach((r, i) => {
       const b = mk('button', 'tile' + (r.projects ? '' : ' zero') + (String(cur ?? '') === String(r.sdg) ? ' on' : '')); b.type = 'button';
       const pct = r[f] / max;
       b.style.background = 'color-mix(in oklab, ' + color(0) + ' ' + Math.round(pct * 32) + '%, var(--color-bg))';
       b.append(mk('span', 'n', 'SDG ' + r.sdg), mk('span', 't', RD.SDG_TH[r.sdg - 1]));
-      const v = mk('span', 'tv', mFmt(r[f])); v.dataset.source = 'by_sdg'; v.dataset.field = f; v.dataset.row = String(i);
-      b.append(v, mk('span', 'ts', f === 'budget_m' ? nf(r.projects) + ' โครงการ' : nf(r.budget_m, 2) + ' ล้านบาท'));
+      const v = mk('span', 'tv', f === 'budget_m' ? nf(r[f], 2) : nf(r[f])); v.append(mk('small', 'tu', f === 'budget_m' ? ' ล้านบาท' : ' โครงการ')); v.dataset.source = 'by_sdg'; v.dataset.field = f; v.dataset.row = String(i);
+      b.append(v, mk('span', 'ts', f === 'budget_m' ? nf(r.projects) + ' โครงการ' : 'งบ ' + nf(r.budget_m, 2) + ' ล้านบาท'));
       if (RD.THE_SDGS.includes(r.sdg)) b.append(mk('span', 'the', 'THE'));
       b.setAttribute('aria-label', 'SDG ' + r.sdg + ' ' + RD.SDG_TH[r.sdg - 1] + ' ' + nf(r.projects) + ' โครงการ ' + nf(r.budget_m, 2) + ' ล้านบาท');
       b.onclick = () => toggle('sdg', String(r.sdg));
@@ -622,6 +627,15 @@ window.dash = (() => {
       b.onmouseleave = () => { t.hidden = true; };
       el.insertBefore(b, t);
     });
+  });
+
+  dash.draw('sdg-sum', (el) => {
+    const d = dash.data('by_sdg'), fl = dash.data('flt'); if (d.status !== 'ok' || fl.status !== 'ok') return;
+    const bud = dash.params().sdgm === 'budget';
+    const sum = d3.sum(d.data, (r) => (bud ? r.budget_m : r.projects));
+    const real = bud ? d3.sum(fl.data.filter((r) => r.sdgs), (r) => r.budget) / 1e6 : fl.data.filter((r) => r.sdgs).length;
+    el.textContent = (bud ? 'รวมงบทุก SDG ' + nf(sum, 2) + ' ล้านบาท (นับซ้ำ) ขณะที่งบจริงของโครงการที่ระบุ SDG คือ ' + nf(real, 2) + ' ล้านบาท'
+      : 'รวมทุก SDG ' + nf(sum) + ' ครั้ง (นับซ้ำ) จากโครงการจริง ' + nf(real) + ' โครงการ') + ' เพราะโครงการหนึ่งตอบได้หลาย SDG ยอดรวมข้าม SDG จึงเกินยอดจริง';
   });
 
   // table
@@ -648,6 +662,7 @@ window.dash = (() => {
     dash.draw('tbl-body'); dash.draw('tbl-count');
   }));
   document.querySelectorAll('.rd #more').forEach((b) => b.addEventListener('click', () => { RD.limit += 50; const n = dash.data('flt'); b.hidden = !(n.status === 'ok' && n.data.length > RD.limit); dash.draw('tbl-body'); dash.draw('tbl-shown'); }));
+  document.querySelectorAll('.rd [data-sdgm]').forEach((b) => b.addEventListener('click', () => dash.setParams({sdgm: b.dataset.sdgm})));
   document.querySelectorAll('.rd [data-metric]').forEach((b) => b.addEventListener('click', () => dash.setParams({metric: b.dataset.metric})));
   document.querySelectorAll('.rd #reset').forEach((b) => b.addEventListener('click', () => { RD.limit = 50; dash.resetParams(); }));
   document.querySelectorAll('.rd #in-adj').forEach((c) => c.addEventListener('change', () => dash.setParams({adj: c.checked})));
