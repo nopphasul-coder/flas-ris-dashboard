@@ -100,21 +100,21 @@ body{padding:24px max(4vw,16px,env(safe-area-inset-left,0px)) 40px max(4vw,16px,
 @media (max-width:760px){.rd .grid2b{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){.rd table{font-size:13px}.rd .stack thead{display:none}.rd .stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--color-border-line)}.rd .stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 4px;text-align:right}.rd .stack td::before{content:attr(data-l);color:var(--color-fg-muted);text-align:left;flex:none}.rd td.tt{min-width:0}}
 
-/* ===== ธีมคณะศิลปศาสตร์และวิทยาศาสตร์ (ตาม FLAS CDS-RIS / FLAS System Hub): กรมท่า #123C7C + ทอง #C8960C ฟอนต์ Sarabun ===== */
-:root{--brand:#123c7c;--brand-ink:#fff;--gold:#c8960c;--pri:#123c7c;--on-pri:#fff;
---color-fg:#1d2433;--color-fg-muted:#5f6b82;--color-bg:#f4f6fa;--color-panel:#ffffff;--color-border-line:#cbd3e1;--color-bad:#b42318;
---cds-chart-grid:#e1e0d9;--cds-text-secondary:#5f6b82;--cds-border:#cbd3e1;--cds-shadow-popover:0 8px 24px rgba(16,24,40,.14);
---s1:#2457a6;--s2:#b08307;--s3:#1f8a70;--s4:#c2552b;--s5:#7b5aa6}
-@media (prefers-color-scheme:dark){:root{--pri:#8fb0e8;--on-pri:#0b1a33;--gold:#d9a521;
---color-fg:#e8ecf4;--color-fg-muted:#9aa4b8;--color-bg:#10151f;--color-panel:#1a2131;--color-border-line:#2d3649;--color-bad:#ff8a80;
---cds-chart-grid:#2c2c2a;--cds-text-secondary:#9aa4b8;--cds-surface-popover:#1a2131;--cds-border:#2d3649;
---s1:#6f9be0;--s2:#e0b13a;--s3:#45c29e;--s4:#ee8a5c;--s5:#b294e0}}
+/* ===== ธีมคณะศิลปศาสตร์และวิทยาศาสตร์ ชุดสีที่ 2 (ตาม FLAS Admission / Request Hub): น้ำเงิน #1E40AF + น้ำเงินเข้ม #1E3A8A + ส้มอำพัน #F59E0B ฟอนต์ Sarabun ===== */
+:root{--brand:#1e40af;--brand-ink:#fff;--gold:#f59e0b;--pri:#1e40af;--on-pri:#fff;
+--color-fg:#1f2937;--color-fg-muted:#6b7280;--color-bg:#f3f4f6;--color-panel:#ffffff;--color-border-line:#e5e7eb;--color-bad:#dc2626;
+--cds-chart-grid:#e5e7eb;--cds-text-secondary:#6b7280;--cds-border:#e5e7eb;--cds-shadow-popover:0 8px 24px rgba(17,24,39,.14);
+--s1:#2563eb;--s2:#d97706;--s3:#7c3aed;--s4:#16a34a;--s5:#0891b2}
+@media (prefers-color-scheme:dark){:root{--brand:#1e3a8a;--pri:#93b4f8;--on-pri:#0b1530;--gold:#f59e0b;
+--color-fg:#f3f4f6;--color-fg-muted:#9ca3af;--color-bg:#111827;--color-panel:#1f2937;--color-border-line:#374151;--color-bad:#f87171;
+--cds-chart-grid:#374151;--cds-text-secondary:#9ca3af;--cds-surface-popover:#1f2937;--cds-border:#374151;
+--s1:#3b82f6;--s2:#d97706;--s3:#8b5cf6;--s4:#16a34a;--s5:#0891b2}}
 html,body{overflow-x:clip}
 body{padding-top:0}
 .rd{font-family:"Sarabun","RD Sarabun","Leelawadee UI","Noto Sans Thai",system-ui,sans-serif;line-height:1.55}
 .rd header.top{position:relative;z-index:0;margin:0 0 18px;padding:18px 0 18px 60px;color:#fff;min-height:84px}
 .rd header.top::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:var(--brand);border-bottom:4px solid var(--gold)}
-.rd header.top::after{content:'';position:absolute;left:0;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:10px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23123c7c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E") center/24px no-repeat}
+.rd header.top::after{content:'';position:absolute;left:0;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:10px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e40af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E") center/24px no-repeat}
 .rd header.top h1{color:#fff;font-size:clamp(22px,3vw,30px);margin:0 0 4px}
 .rd header.top .sub{color:rgba(255,255,255,.85);margin:0}
 .rd h2{color:var(--pri)}
