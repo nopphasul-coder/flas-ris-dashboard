@@ -211,7 +211,7 @@ body{padding-top:0}
   <section class="panel" id="sdg" style="margin-bottom:16px">
     <h2>การตอบเป้าหมายการพัฒนาที่ยั่งยืน (SDG)</h2>
     <p class="note">โครงการหนึ่งตอบได้หลาย SDG จึงนับซ้ำในแต่ละเป้าหมาย ป้าย THE คือ SDG ที่มหาวิทยาลัยส่ง THE Impact Rankings (1, 3, 4, 5, 15, 17) กดที่เป้าหมายเพื่อกรอง</p>
-    <div class="sdgbar"><span class="f"><span>คำนวณตาม</span><span class="seg" role="group" aria-label="ตัววัด SDG"><button type="button" data-sdgm="count" aria-pressed="true">จำนวนโครงการ / SDG</button><button type="button" data-sdgm="budget" aria-pressed="false">รวมงบประมาณ / SDG</button></span></span>
+    <div class="sdgbar"><span class="f"><span>คำนวณตาม</span><span class="seg" role="group" aria-label="ตัววัด SDG"><button type="button" data-sdgm="count" aria-pressed="true">จำนวนโครงการ / SDG</button><button type="button" data-sdgm="avg" aria-pressed="false">งบเฉลี่ย / SDG</button><button type="button" data-sdgm="budget" aria-pressed="false">รวมงบประมาณ / SDG</button></span></span>
     <p class="note" data-draw="sdg-sum" style="margin:0"></p></div>
     <div class="sdgs" data-draw="sdg-grid" data-source="by_sdg"></div>
   </section>
@@ -392,10 +392,10 @@ window.dash = (() => {
     return [...m].map(([head, o]) => ({head, projects: o.projects, budget_m: Math.round(o.budget / 1e4) / 100})).sort((a, b) => b.budget_m - a.budget_m);
   }});
 
-  dash.calc('by_sdg', {title: 'ตาม SDG', description: 'จำนวนโครงการและงบ (ล้านบาท) ที่ตอบแต่ละ SDG โครงการหนึ่งนับได้หลายเป้าหมาย', inputs: ['flt'], fn: (flt) => {
+  dash.calc('by_sdg', {title: 'ตาม SDG', description: 'จำนวนโครงการ งบรวม (ล้านบาท) และงบเฉลี่ยต่อโครงการ (พันบาท) ที่ตอบแต่ละ SDG โครงการหนึ่งนับได้หลายเป้าหมาย', inputs: ['flt'], fn: (flt) => {
     const out = Array.from({length: 17}, (_, i) => ({sdg: i + 1, projects: 0, budget: 0}));
     for (const r of flt) for (const s of (r.sdgs ? r.sdgs.split(',') : [])) { const o = out[Number(s) - 1]; if (o) { o.projects++; o.budget += r.budget; } }
-    return out.map((o) => ({sdg: o.sdg, projects: o.projects, budget_m: Math.round(o.budget / 1e4) / 100}));
+    return out.map((o) => ({sdg: o.sdg, projects: o.projects, budget_m: Math.round(o.budget / 1e4) / 100, avg_k: o.projects ? Math.round(o.budget / o.projects / 1e3) : 0}));
   }});
 }
 </script><script>
@@ -610,20 +610,23 @@ window.dash = (() => {
   dash.draw('sdg-grid', (el) => {
     const d = status(el, 'by_sdg'); if (!d) return;
     el.replaceChildren();
-    const f = dash.params().sdgm === 'budget' ? 'budget_m' : 'projects'; const max = d3.max(d, (r) => r[f]) || 1; const cur = dash.params().sdg;
-    document.querySelectorAll('.rd [data-sdgm]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sdgm === (f === 'budget_m' ? 'budget' : 'count'))));
+    const mode = ['budget', 'avg'].includes(dash.params().sdgm) ? dash.params().sdgm : 'count';
+    const f = {count: 'projects', avg: 'avg_k', budget: 'budget_m'}[mode]; const max = d3.max(d, (r) => r[f]) || 1; const cur = dash.params().sdg;
+    document.querySelectorAll('.rd [data-sdgm]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sdgm === mode)));
+    const fmtV = {projects: (r) => [nf(r.projects), ' โครงการ'], avg_k: (r) => [nf(r.avg_k), ' พันบาท'], budget_m: (r) => [nf(r.budget_m, 2), ' ล้านบาท']};
+    const subs = {projects: (r) => 'เฉลี่ย ' + nf(r.avg_k) + ' พันบาท', avg_k: (r) => 'ต่อโครงการ (' + nf(r.projects) + ' โครงการ)', budget_m: (r) => nf(r.projects) + ' โครงการ · เฉลี่ย ' + nf(r.avg_k) + ' พันบาท'};
     const t = tipFor(el);
     d.forEach((r, i) => {
       const b = mk('button', 'tile' + (r.projects ? '' : ' zero') + (String(cur ?? '') === String(r.sdg) ? ' on' : '')); b.type = 'button';
       const pct = r[f] / max;
       b.style.background = 'color-mix(in oklab, ' + color(0) + ' ' + Math.round(pct * 32) + '%, var(--color-bg))';
       b.append(mk('span', 'n', 'SDG ' + r.sdg), mk('span', 't', RD.SDG_TH[r.sdg - 1]));
-      const v = mk('span', 'tv', f === 'budget_m' ? nf(r[f], 2) : nf(r[f])); v.append(mk('small', 'tu', f === 'budget_m' ? ' ล้านบาท' : ' โครงการ')); v.dataset.source = 'by_sdg'; v.dataset.field = f; v.dataset.row = String(i);
-      b.append(v, mk('span', 'ts', f === 'budget_m' ? nf(r.projects) + ' โครงการ' : 'งบ ' + nf(r.budget_m, 2) + ' ล้านบาท'));
+      const [vt, vu] = fmtV[f](r); const v = mk('span', 'tv', vt); v.append(mk('small', 'tu', vu)); v.dataset.source = 'by_sdg'; v.dataset.field = f; v.dataset.row = String(i);
+      b.append(v, mk('span', 'ts', subs[f](r)));
       if (RD.THE_SDGS.includes(r.sdg)) b.append(mk('span', 'the', 'THE'));
       b.setAttribute('aria-label', 'SDG ' + r.sdg + ' ' + RD.SDG_TH[r.sdg - 1] + ' ' + nf(r.projects) + ' โครงการ ' + nf(r.budget_m, 2) + ' ล้านบาท');
       b.onclick = () => toggle('sdg', String(r.sdg));
-      b.onmousemove = (ev) => { const bx = el.getBoundingClientRect(); showTip(el, t, 'SDG ' + r.sdg + ' ' + RD.SDG_TH[r.sdg - 1], [['โครงการ', nf(r.projects)], ['งบ (ล้านบาท)', nf(r.budget_m, 2)], ['ส่ง THE', RD.THE_SDGS.includes(r.sdg) ? 'ใช่' : '–']], ev.clientX - bx.left, ev.clientY - bx.top); };
+      b.onmousemove = (ev) => { const bx = el.getBoundingClientRect(); showTip(el, t, 'SDG ' + r.sdg + ' ' + RD.SDG_TH[r.sdg - 1], [['โครงการ', nf(r.projects)], ['งบรวม (ล้านบาท)', nf(r.budget_m, 2)], ['งบเฉลี่ย (พันบาท/โครงการ)', nf(r.avg_k)], ['ส่ง THE', RD.THE_SDGS.includes(r.sdg) ? 'ใช่' : '–']], ev.clientX - bx.left, ev.clientY - bx.top); };
       b.onmouseleave = () => { t.hidden = true; };
       el.insertBefore(b, t);
     });
@@ -631,6 +634,7 @@ window.dash = (() => {
 
   dash.draw('sdg-sum', (el) => {
     const d = dash.data('by_sdg'), fl = dash.data('flt'); if (d.status !== 'ok' || fl.status !== 'ok') return;
+    if (dash.params().sdgm === 'avg') { el.textContent = 'งบเฉลี่ย / SDG = งบรวมของโครงการที่ตอบ SDG นั้น ÷ จำนวนโครงการที่ตอบ SDG นั้น (พันบาทต่อโครงการ) ค่าเฉลี่ยเทียบกันข้าม SDG ได้ ไม่มีปัญหานับซ้ำแบบยอดรวม'; return; }
     const bud = dash.params().sdgm === 'budget';
     const sum = d3.sum(d.data, (r) => (bud ? r.budget_m : r.projects));
     const real = bud ? d3.sum(fl.data.filter((r) => r.sdgs), (r) => r.budget) / 1e6 : fl.data.filter((r) => r.sdgs).length;
