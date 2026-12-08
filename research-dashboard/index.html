@@ -614,7 +614,7 @@ window.dash = (() => {
     const f = {count: 'projects', avg: 'avg_k', budget: 'budget_m'}[mode]; const max = d3.max(d, (r) => r[f]) || 1; const cur = dash.params().sdg;
     document.querySelectorAll('.rd [data-sdgm]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sdgm === mode)));
     const fmtV = {projects: (r) => [nf(r.projects), ' โครงการ'], avg_k: (r) => [nf(r.avg_k), ' พันบาท'], budget_m: (r) => [nf(r.budget_m, 2), ' ล้านบาท']};
-    const subs = {projects: (r) => 'เฉลี่ย ' + nf(r.avg_k) + ' พันบาท', avg_k: (r) => 'ต่อโครงการ (' + nf(r.projects) + ' โครงการ)', budget_m: (r) => nf(r.projects) + ' โครงการ · เฉลี่ย ' + nf(r.avg_k) + ' พันบาท'};
+    const subs = {projects: (r) => 'รวม ' + nf(r.budget_m, 2) + ' ล้านบาท · เฉลี่ย ' + nf(r.avg_k) + ' พันบาท', avg_k: (r) => 'ต่อโครงการ · ' + nf(r.projects) + ' โครงการ · รวม ' + nf(r.budget_m, 2) + ' ล้านบาท', budget_m: (r) => nf(r.projects) + ' โครงการ · เฉลี่ย ' + nf(r.avg_k) + ' พันบาท'};
     const t = tipFor(el);
     d.forEach((r, i) => {
       const b = mk('button', 'tile' + (r.projects ? '' : ' zero') + (String(cur ?? '') === String(r.sdg) ? ' on' : '')); b.type = 'button';
